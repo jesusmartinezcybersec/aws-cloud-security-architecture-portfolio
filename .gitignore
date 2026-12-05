@@ -1,0 +1,23 @@
+# Local environment and authentication material
+.DS_Store
+.aws/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Terraform state and local configuration
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+
+# Original reports, terminal output, and unreviewed evidence
+private/
+raw-evidence/
+*.log
+*.docx
+*.pcap

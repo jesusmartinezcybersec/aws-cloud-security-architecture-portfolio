@@ -1,0 +1,16 @@
+# AWS Cloud & Security Architecture Portfolio
+
+This portfolio follows eight hands-on AWS labs from design requirement through validation and teardown. It is written for security architects reviewing design decisions and for engineers preparing for the AWS Certified Solutions Architect – Associate exam. Each case study explains how traffic or data moves, which controls enforce the design, what was tested, and what a production workload would require.
+
+## Lab index
+
+| Lab | Case study | Review status |
+| --- | --- | --- |
+| 1 | [Secure VPC with public and private EC2](labs/01-secure-vpc/README.md) | Implementation notes reviewed. Public subnet route-table detail remains open. |
+| 2–8 | Titles pending source material | Reserved for individual lab reviews |
+
+## How to read a case study
+
+The implementation narrative follows the lab owner's records. Validation sections distinguish reported results from retained supporting artifacts. Design alternatives and production improvements describe prospective changes. AWS references explain service behavior.
+
+The [case study template](templates/lab-case-study.md) sets the documentation standard for subsequent labs. Each reviewed lab gets a numbered directory under `labs/`, a GitHub-rendered Mermaid diagram, and an entry in the index. Include only redacted evidence approved for publication.
