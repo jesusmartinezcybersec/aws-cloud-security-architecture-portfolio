@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="535" viewBox="0 0 520 535" role="img" aria-labelledby="title desc">
+  <title id="title">Private PostgreSQL access and replication after failover</title>
+  <desc id="desc">A Session Manager session on an EC2 client provides local access to the private writer over verified TLS on port 5432. Two paths leave the writer. One synchronously maintains its standby in the other Availability Zone. The other asynchronously updates a separate reporting replica.</desc>
+  <rect width="520" height="535" rx="16" fill="#f4f7fa"/>
+  <g fill="#fff" stroke="#849bad" stroke-width="2">
+    <rect x="18" y="14" width="484" height="86" rx="12"/>
+    <rect x="18" y="151" width="484" height="91" rx="12" fill="#e8f1fc" stroke="#507397"/>
+    <rect x="65" y="281" width="437" height="97" rx="12"/>
+    <rect x="65" y="419" width="437" height="97" rx="12" fill="#e8f5ef" stroke="#51836e"/>
+  </g>
+  <g fill="none" stroke="#304b61" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M43 102v42m-7-8 7 8 7-8"/>
+    <path d="M40 244v224h19m-7-7 7 7-7 7"/>
+    <path d="M40 330h19m-7-7 7 7-7 7"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#172d42">
+    <g font-size="25" font-weight="bold">
+      <text x="36" y="50">EC2 database client</text>
+      <text x="36" y="187">Private PostgreSQL writer</text>
+      <text x="82" y="318">Multi-AZ standby</text>
+      <text x="82" y="456">Reporting replica</text>
+    </g>
+    <g font-size="21">
+      <text x="36" y="80">Session Manager · no inbound SSH</text>
+      <text x="64" y="133">VPC-local · TLS on port 5432</text>
+      <text x="36" y="218">Zone 1b after the controlled failover</text>
+      <text x="82" y="351">Synchronous · standby in zone 1a</text>
+      <text x="82" y="489">Asynchronous · read-only endpoint</text>
+    </g>
+  </g>
+</svg>

@@ -11,7 +11,8 @@ This portfolio follows eight hands-on AWS labs from design requirement through v
 | 3 | [Security groups and network ACLs on an SSH connection](labs/03-security-groups-vs-network-acls/README.md) | Six SSH tests trace two timeouts to a blocked reply and a higher-priority inbound deny. |
 | 4 | [A multi-AZ web tier behind an Application Load Balancer](labs/04-multi-az-web-tier/README.md) | Instance replacement restored two healthy targets. A brief 503 occurred during recovery. CPU-driven scale-out was not observed. |
 | 5 | [Protecting and replicating private documents in Amazon S3](labs/05-encrypted-s3-replication/README.md) | Reconstructed session notes record a completed encrypted replica and inspection of its destination key. |
-| 6–8 | Titles pending source material | Reserved for individual lab reviews |
+| 6 | [Keeping a private PostgreSQL order database available and recoverable](labs/06-private-rds-postgresql/README.md) | A controlled failover moved the writer, two restores returned the expected orders, and a separate replica returned a committed test row. |
+| 7–8 | Titles pending source material | Reserved for individual lab reviews |
 
 ## How to read a case study
 
