@@ -1,0 +1,17 @@
+{
+  "Rules": [
+    {
+      "ID": "example-archive-noncurrent",
+      "Filter": {
+        "Prefix": ""
+      },
+      "Status": "Enabled",
+      "NoncurrentVersionTransitions": [
+        {
+          "NoncurrentDays": 30,
+          "StorageClass": "GLACIER"
+        }
+      ]
+    }
+  ]
+}

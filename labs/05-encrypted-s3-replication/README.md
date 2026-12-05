@@ -2,9 +2,11 @@
 
 [Portfolio index](../../README.md)
 
+## Business requirements
+
 I needed a private document written in Northern Virginia to reach Oregon encrypted under a key managed in Oregon. I followed one new document across both Regions to check that requirement. The source version reached `COMPLETED`, the replica appeared in Oregon, and its encryption properties showed the Oregon key. The next acceptance test would be to open that copy as the person or application responsible for recovery.
 
-## Follow one document across Regions
+## Architecture and implementation
 
 [![A new document version in Northern Virginia is encrypted with the source key. S3 assumes the replication role and asynchronously writes the replica to a private Oregon bucket using the destination key.](replication-path.svg)](replication-path.svg)
 
@@ -27,7 +29,7 @@ flowchart TD
 2. **Authorize the copy.** I gave Amazon S3 a replication role and set the source rule to cover all objects. Encrypted replication required an explicit opt-in for SSE-KMS objects and a destination key in Oregon. The two bucket defaults alone would have left that step incomplete. [AWS encrypted replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-config-for-kms-objects.html)
 3. **Write after the rule is active.** I uploaded a new object so its eligibility was clear. Existing versions were outside this live test, and I did not run a backfill. That distinction matters for a document repository that already has years of records.
 
-## Who can use the documents?
+## Security controls
 
 | Actor or control | Scope in this build | Why it matters |
 | --- | --- | --- |
@@ -37,7 +39,7 @@ flowchart TD
 
 One detail worth reviewing is `s3:ReplicateDelete`. The replication role had that permission, while the rule had **delete-marker replication disabled**. The permission sets a limit on what S3 may do. The rule determines which eligible changes it actually copies. For a production rule intended to keep source delete markers local, I would review whether the role still needs the delete permission. [AWS delete marker replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html)
 
-## How I checked the replica
+## Validation and troubleshooting
 
 The *Lab 5 Implementation & Validation Report* reconstructs the session from recorded checkpoints. The observations below come from that report. The accompanying study guide provides design context. Original console captures, API output, and request timestamps were unavailable for this write-up.
 
@@ -55,9 +57,11 @@ The report records a successful copy. If a future test stalls, my first check wo
 
 **Retention against deletion.** A separate Object Lock exercise recorded governance retention on an object version. In governance mode, bypass requires specific authority and an explicit bypass request. A legal hold independently protects a version until an authorized user removes the hold. The notes identify different buckets for this exercise and do not confirm an active legal hold. There is consequently no basis to claim that the replicated test document had either protection. [AWS Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)
 
+The lifecycle example reconstructs the all-object scope and noncurrent transition. Its rule ID is synthetic. [Inspect the lifecycle configuration](artifacts/noncurrent-lifecycle.example.json)
+
 **Archiving older versions.** An enabled source lifecycle rule targeted noncurrent versions for S3 Glacier Flexible Retrieval after 30 days, with no permanent expiration. The clock starts when a version becomes noncurrent. Under S3's current default transition behavior, objects smaller than 128 KB generally stay in their existing class unless the configuration overrides that default. This matters for the small lab documents. The recorded result was a configured rule. An actual transition and retrieval remain unmeasured. [S3 lifecycle transition considerations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html)
 
-## What would change for a production workload?
+## Trade-offs, cost, and production recommendations
 
 | Requirement | Decision I would take to a design review |
 | --- | --- |
@@ -80,3 +84,7 @@ If I ran this again, I would keep the same three checks and add a fourth. I woul
 - **Cost.** What share of noncurrent versions qualifies for transition, and when does keeping a second copy or an archived version stop serving a business requirement?
 
 </details>
+
+## Artifact provenance
+
+The reconstructed session report is the source for the replication observation. The lifecycle JSON is an example of the documented configuration. The SVG and Mermaid views reconstruct the documented design. Service artwork is embedded unchanged. [AWS Architecture Icons, CC BY-ND 2.0](https://github.com/awslabs/aws-icons-for-plantuml/blob/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/LICENSE)

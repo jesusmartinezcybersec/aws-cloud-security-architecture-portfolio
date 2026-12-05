@@ -2,9 +2,11 @@
 
 [Portfolio index](../../README.md)
 
+## Business requirements
+
 An order system needs to keep taking writes when an Availability Zone fails, recover an order after an accidental change, and serve reports without sending every query to the writer. I tested those requirements separately on Amazon RDS for PostgreSQL. A controlled failover moved the writer to the other zone. Two restores returned different, expected sets of orders. A separate read replica rejected an insert and later returned the same order I had committed on the writer.
 
-## How a query reached the database
+## Architecture and implementation
 
 [Open the full-size access and replication diagram](database-path.svg)
 
@@ -26,9 +28,13 @@ flowchart TD
 
 I ran the SQL client on an Amazon Linux EC2 instance in a public subnet. Session Manager provided the administrative session. The client security group had no inbound rules, and the instance profile allowed the SSM Agent to communicate with Systems Manager. From that shell, PostgreSQL traffic used the local VPC route. The database security group accepted TCP 5432 only from the client security group. Neither the internet gateway nor a NAT gateway was needed for that database connection.
 
+## Security controls
+
 RDS used private subnets across two Availability Zones in Northern Virginia. The writer used 20 GiB of gp3 storage encrypted with the AWS managed RDS key. For encryption in transit, I configured the PostgreSQL client with the regional RDS CA bundle and `verify-full`, which checks the server certificate and hostname. The observed session negotiated TLS 1.3. Establishing whether every client must use TLS would require checking the database's enforcement settings. [AWS guidance on TLS for PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html)
 
-## Four drills, four acceptance criteria
+## Validation and troubleshooting
+
+### Four drills, four acceptance criteria
 
 | Requirement | What I did | What I observed |
 | --- | --- | --- |
@@ -53,9 +59,10 @@ The separate replica had its own endpoint. On that connection, `pg_is_in_recover
 
 The short CloudWatch capture peaked at approximately 33 seconds of `ReplicaLag` and ended near 25 seconds. Neither value measures how long order 5 took to arrive. PostgreSQL can report lag on an idle source because the metric reflects time since the last replayed transaction. I would pair the metric with source write activity and timed readbacks before changing instance size or promising report freshness. [AWS guidance on interpreting RDS replica lag](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Best_Practice_Recommended_Alarms_AWS_Services.html)
 
-## Operations and design trade-offs
+**Troubleshooting access.** During setup I reset the database credential, connected successfully, and created the application database. The client also warned that its major version was older than the server's. The captured SQL succeeded despite the warning. In a repeat build I would match the client major version and check network reachability, certificate verification, and database login as distinct steps.
 
-- **Troubleshooting access.** During setup I reset the database credential, connected successfully, and created the application database. The client also warned that its major version was older than the server's. The captured SQL succeeded despite the warning. In a repeat build I would match the client major version and check network reachability, certificate verification, and database login as distinct steps.
+## Trade-offs, cost, and production recommendations
+
 - **A private administration option.** The separate practice scenario removes internet egress from the EC2 client. In that design I would use a private subnet and Systems Manager interface endpoints, enable private DNS, and allow HTTPS from the client to the endpoint security group. The agent needs instance permissions, and the operator needs authorization to start the session. The implemented client used a public subnet. [AWS Systems Manager VPC endpoint guidance](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html)
 - **Cost and scope.** The standby supported writer availability. The separate reader added reporting capacity and another running instance. The restores also created billable instances. Before retaining the reader for production I would measure reporting demand, writer load, and acceptable staleness. All drills took place in one Region. A regional recovery commitment would need its own design and test.
 - **Teardown.** I completed the lab teardown after the implementation report's last checkpoint. Its cleanup plan covered the replica and restore instances, primary and backup retention choices, EC2 client, and dependent network and IAM resources. The report recorded no final billing measurement.
@@ -73,3 +80,7 @@ I would keep the fourth historical order and the separate replica test order. Th
 - **Cost.** What measurements would justify keeping a separate reader running between reporting periods?
 
 </details>
+
+## Artifact provenance
+
+The report records the drills. The linked terminal capture is supplied evidence for the replica readback. Application recovery time was unmeasured. The SVG and Mermaid views reconstruct the documented design. Service artwork is embedded unchanged. [AWS Architecture Icons, CC BY-ND 2.0](https://github.com/awslabs/aws-icons-for-plantuml/blob/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/LICENSE)
