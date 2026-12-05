@@ -1,33 +1,29 @@
-# Lab NN — [Architecture decision or workload]
+# Project title
 
-## Executive overview and requirements
+## Business requirements
 
-Describe the workload, the stakeholder need, the lab boundary, and a measurable acceptance condition.
+Identify the workload, stakeholder, security requirement, and testable acceptance condition.
 
 ## Architecture and implementation
 
-Include a Mermaid diagram of the implemented design. Trace one request across the trust boundaries. Identify the services, configuration choices, dependencies, and implementation sequence.
+Trace a representative request or data flow. Include an accessible SVG with AWS service icons, boundary labels, and directed connections. Describe the deployment scope and the decisions needed to reproduce the design.
 
-## Decisions and alternatives
+## Security controls
 
-Explain why the chosen design satisfies the requirements. Compare a credible alternative. Address security, shared responsibility, availability, scaling, performance, operations, and cost where applicable.
+Identify the caller, trust relationship, protected resource, and enforcement point. Explain what the control permits and which abuse or failure it addresses.
 
 ## Validation and troubleshooting
 
-| Test or symptom | Expected behavior | Reported observation | Evidence and limitations |
-| --- | --- | --- | --- |
-| [Check] | [Acceptance condition] | [Observed result or pending] | [Sanitized artifact or source note] |
+| Check or failure | Observed result | Evidence and limitation |
+| --- | --- | --- |
+| Describe the test and its acceptance criterion. | Record the outcome or identify it as untested. | Link the sanitized artifact or identify the source record. |
 
-Record the diagnostic sequence, root cause, correction, and retest. Separate expected outcomes from actual observations.
+Trace diagnosis, correction, and retest. Label original evidence, sanitized derivatives, and reconstructed configuration examples where they appear.
 
-## Architectural reflection
+## Trade-offs, cost, and production recommendations
 
-What did a specific result change about your understanding? Which decision would you repeat? Which would change for production, and under what requirement?
+Compare alternatives against the workload requirement. Explain the cost driver and the evidence that would justify changing the design. State the most consequential production gap and the test that would close it.
 
-## Exam and presentation notes
+## Teardown and reflection
 
-Map relevant SAA-C03 domains to decisions in the build. Give an exam scenario and a short demonstration sequence grounded in the available evidence.
-
-## Cleanup and outstanding evidence
-
-The portfolio owner confirmed successful teardown for all eight labs. Describe the resource dependencies and cleanup steps supported by the individual lab record. Cite official AWS references for service behavior.
+Document the cleanup scope and source of confirmation. Name one decision to repeat and one to change. Keep related artifacts beside the study. Publish infrastructure code as implemented only when deployment evidence supports that claim.
