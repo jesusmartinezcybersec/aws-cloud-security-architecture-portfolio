@@ -12,7 +12,8 @@ This portfolio follows eight hands-on AWS labs from design requirement through v
 | 4 | [A multi-AZ web tier behind an Application Load Balancer](labs/04-multi-az-web-tier/README.md) | Instance replacement restored two healthy targets. A brief 503 occurred during recovery. CPU-driven scale-out was not observed. |
 | 5 | [Protecting and replicating private documents in Amazon S3](labs/05-encrypted-s3-replication/README.md) | Reconstructed session notes record a completed encrypted replica and inspection of its destination key. |
 | 6 | [Keeping a private PostgreSQL order database available and recoverable](labs/06-private-rds-postgresql/README.md) | A controlled failover moved the writer, two restores returned the expected orders, and a separate replica returned a committed test row. |
-| 7–8 | Titles pending source material | Reserved for individual lab reviews |
+| 7 | [Keeping inventory moving when payment processing stops](labs/07-event-driven-order-processing/README.md) | Inventory continued while five payment messages waited. Failed payment messages were redriven after a code fix. |
+| 8 | Title pending source material | Reserved for individual lab review |
 
 ## How to read a case study
 

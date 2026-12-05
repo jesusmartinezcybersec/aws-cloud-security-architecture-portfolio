@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="432" viewBox="0 0 500 432" role="img" aria-labelledby="title desc">
+  <title id="title">One order, two independent consumers</title>
+  <desc id="desc">CloudShell publishes a synthetic order to SNS. The topic delivers a copy to each of two SQS queues. Each Lambda polls its own queue. Repeated failures go to a dead-letter queue dedicated to that consumer.</desc>
+  <rect width="500" height="432" rx="16" fill="#f4f7fa"/>
+  <g stroke-width="2">
+    <rect x="26" y="14" width="448" height="80" rx="12" fill="white" stroke="#8296a7"/>
+    <rect x="26" y="122" width="448" height="70" rx="12" fill="#e8f1fc" stroke="#507397"/>
+    <rect x="10" y="231" width="231" height="184" rx="12" fill="#fff" stroke="#8296a7"/>
+    <rect x="259" y="231" width="231" height="184" rx="12" fill="#e8f5ef" stroke="#51836e"/>
+  </g>
+  <g fill="none" stroke="#304b61" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 96v21m-6-7 6 7 6-7"/>
+    <path d="M250 194v14H125v18m-6-7 6 7 6-7"/>
+    <path d="M250 208h125v18m-6-7 6 7 6-7"/>
+    <path d="M26 330h198m52 0h198" stroke="#9aabb5" stroke-width="1"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#172d42">
+    <g font-size="23" font-weight="bold">
+      <text x="250" y="48">Order producer</text><text x="250" y="152">SNS Standard topic</text>
+      <text x="125" y="269">Payment queue</text><text x="375" y="269">Inventory queue</text>
+    </g>
+    <g font-size="20">
+      <text x="250" y="76">CloudShell publishes a synthetic order</text>
+      <text x="250" y="178">One subscription per queue</text>
+      <text x="125" y="305">Payment Lambda polls</text><text x="375" y="305">Inventory Lambda polls</text>
+      <text x="125" y="363">Repeated failures</text><text x="375" y="363">Repeated failures</text>
+      <text x="125" y="392" font-weight="bold">Payment DLQ</text><text x="375" y="392" font-weight="bold">Inventory DLQ</text>
+    </g>
+  </g>
+</svg>
