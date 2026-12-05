@@ -1,0 +1,19 @@
+{
+  "target_health_check": {
+    "protocol": "HTTP",
+    "port": 80,
+    "path": "/health",
+    "success_code": "200",
+    "interval_seconds": 30,
+    "timeout_seconds": 5
+  },
+  "auto_scaling": {
+    "min": 2,
+    "desired": 2,
+    "max": 4,
+    "health_check_type": "ELB",
+    "grace_period_seconds": 300,
+    "cpu_target_percent": 50,
+    "instance_warmup_seconds": 300
+  }
+}

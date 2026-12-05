@@ -2,13 +2,20 @@
 
 [Portfolio index](../../README.md)
 
+## Business requirements
+
 My Mac could open an SSH session to an EC2 instance. Then I removed one **outbound** rule from the subnet's network access control list (ACL). The next connection timed out, even though the instance still allowed inbound SSH. Restoring the rule brought access back.
 
 I then produced the same timeout by changing an **inbound** rule. The first change blocked the server's reply. The second blocked the client's request. A timeout looked identical from my terminal in both cases. To tell them apart, I needed a known working configuration and a record of exactly what I had changed.
 
-## Follow one SSH connection
+## Architecture and implementation
 
 I used a dedicated VPC, one public subnet in one Availability Zone, and one Amazon Linux EC2 instance with a public IPv4 address. The subnet used a route table with an active IPv4 default route to the VPC's internet gateway. I first connected with the subnet's original ACL in place. That successful session gave me a baseline for the ACL tests. [AWS subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html)
+
+[![The request reaches port 22 through the internet gateway, subnet ACL and security group. Replies pass the stateful security group and require an outbound ACL allow to the client port.](ssh-path.svg)](ssh-path.svg)
+
+<details>
+<summary>View the detailed Mermaid flow</summary>
 
 ```mermaid
 sequenceDiagram
@@ -24,6 +31,10 @@ sequenceDiagram
     ACL-->>Mac: Outbound rule 100 allows reply via gateway
 ```
 
+</details>
+
+## Security controls
+
 The Mac chose a temporary source port when it opened SSH. Suppose it chose **52000**, an illustrative value. The request went from Mac port 52000 to EC2 port 22. On the reply, EC2 sent from port 22 **to Mac port 52000**. That last number is the destination port the outbound ACL rule had to match.
 
 | Control | Working configuration | Reason for the choice |
@@ -34,7 +45,9 @@ The Mac chose a temporary source port when it opened SSH. Suppose it chose **520
 
 I entered both ACL rules before associating the custom ACL with the subnet. A new custom ACL starts with a deny fallback in each direction. Inbound and outbound rules have independent number sequences, so both allows could use rule 100. [AWS custom ACLs and ephemeral ports](https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html) · [EC2 security group connection tracking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html)
 
-## Six tests, two failure modes
+## Validation and troubleshooting
+
+### Six tests, two failure modes
 
 Each row describes a fresh SSH connection. Retesting from a new session kept the question consistent across configurations. Each test asked whether the administrator could establish a connection.
 
@@ -53,15 +66,17 @@ Each row describes a fresh SSH connection. Retesting from a new session kept the
 
 The *Lab 3 Replication Guide* records the six client outcomes in its “Observed outcomes and troubleshooting notes” table. The rule changes and successful reversals support these diagnoses. The port example and sequence diagram illustrate the traffic path. The supplied evidence is a written test record.
 
-## What complicated the diagnosis
+### What complicated the diagnosis
 
 I initially removed an outbound **security group** rule while intending to change the **network ACL**. I restored it, removed the intended ACL allow, and retried. The distinction mattered because only one of those controls requires a separate rule for the reply to a tracked inbound SSH connection.
 
 In another attempt, I used the Mac's public IP as the SSH destination. That address was correct in the inbound rules identifying the administrator. The SSH client needed the **instance's** public address as its destination. Checking which machine initiated the request would have caught the mistake before I inspected any rules.
 
-## Which control would I choose?
+## Trade-offs, cost, and production recommendations
 
 For a requirement such as “this administrator may SSH to this instance,” I would use a security group scoped to that instance and the administrator's source address. For “block SSH from this address across the subnet,” I would consider a numbered ACL deny and check which existing rules it would precede. That choice affects every workload whose traffic crosses the same subnet boundary. A subnet-wide change needs a broader test than one successful login.
+
+The lab needed one public EC2 instance for the tests. For a longer-running diagnostic environment I would budget for the instance, its volume, and the public IPv4 address, and measure the time those resources are retained. The six connectivity checks provide no billing baseline.
 
 <details>
 <summary>Two questions for an architecture review</summary>
@@ -77,3 +92,7 @@ For a requirement such as “this administrator may SSH to this instance,” I w
 I completed teardown. The lab guide covers terminating the instance, checking its root volume and public address, restoring the subnet's default ACL association, and removing the custom networking resources and VPC.
 
 If I repeated this lab, I would save a redacted snapshot of the active rule set beside each fresh SSH result. I would record the control, direction, source, and destination port before making the next change. Two timeout messages look the same in a transcript. Paired with the rule changes and recovery tests, they tell another engineer which direction to investigate.
+
+## Artifact provenance
+
+The replication guide records the six SSH outcomes. The port example illustrates the return path. The SVG and Mermaid views reconstruct the documented design. Service artwork is embedded unchanged. [AWS Architecture Icons, CC BY-ND 2.0](https://github.com/awslabs/aws-icons-for-plantuml/blob/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/LICENSE)
