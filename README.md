@@ -7,7 +7,8 @@ This portfolio follows eight hands-on AWS labs from design requirement through v
 | Lab | Case study | Review status |
 | --- | --- | --- |
 | 1 | [Secure VPC with public and private EC2](labs/01-secure-vpc/README.md) | Implementation notes reviewed. Public subnet route-table detail remains open. |
-| 2–8 | Titles pending source material | Reserved for individual lab reviews |
+| 2 | [Least-privilege S3 access from EC2](labs/02-iam-least-privilege/README.md) | First-run routing incident documented. IAM and S3 test outcomes await confirmation. |
+| 3–8 | Titles pending source material | Reserved for individual lab reviews |
 
 ## How to read a case study
 
