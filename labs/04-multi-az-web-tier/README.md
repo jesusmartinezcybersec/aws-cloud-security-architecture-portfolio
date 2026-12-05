@@ -2,13 +2,20 @@
 
 [Portfolio index](../../README.md)
 
+## Business requirements
+
 When I terminated one of two private web servers, EC2 Auto Scaling launched a replacement and the load balancer returned to two healthy targets. A browser request also received HTTP 503 during recovery. The fleet recovered automatically, but a user still experienced an interruption. That was the most important result of this lab.
 
 The requirement was to serve a stateless web page through one public endpoint, keep the EC2 instances private, and replace a failed server without an operator launching one. I also configured CPU-based scaling and tested how the fleet responded to a short burst of HTTP requests.
 
-## Follow a request
+## Architecture and implementation
 
 The browser connected to an internet-facing Application Load Balancer (ALB) spanning two public subnets. Its HTTP listener forwarded requests to a target group with one EC2 instance in each of two Availability Zones. The public subnets had a default route to an internet gateway. The private subnets needed only the VPC-local route for traffic between the ALB and the targets.
+
+[![An internet-facing ALB forwards HTTP to private instances in two zones. Only the ALB security group is admitted on port 80. The Auto Scaling group maintains the fleet.](web-tier.svg)](web-tier.svg)
+
+<details>
+<summary>View the detailed Mermaid flow</summary>
 
 ```mermaid
 flowchart TD
@@ -20,11 +27,17 @@ flowchart TD
     ASG -.->|Launch and register| B
 ```
 
+</details>
+
+## Security controls
+
 **Where to allow traffic.** The ALB security group accepted public HTTP on port 80. The web servers accepted port 80 only from the ALB security group. That rule covered both user requests forwarded by the ALB and its health probes. The instances had private addresses and no SSH key pair. The lab used plaintext HTTP, including on the public listener. [AWS guidance on ALB security groups](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html)
 
 **How to start without internet egress.** The launch template used Amazon Linux 2023 on `t3.micro` instances. User data wrote the web page and a static `/health` file, then started the image's Python HTTP server under `systemd`. Each replacement could recreate the page from local tools. This made a NAT gateway unnecessary for bootstrap and avoided its hourly charge. Introducing a package download into that script would create a new network dependency. [AWS NAT gateway pricing](https://aws.amazon.com/vpc/pricing/)
 
 ## What “healthy” meant in this build
+
+These selected settings are reconstructed from the runbook in review-friendly JSON. [Compare health checks and scaling settings](artifacts/health-and-scaling.example.json)
 
 | Decision | Configuration | What it answered |
 | --- | --- | --- |
@@ -34,7 +47,9 @@ flowchart TD
 
 The two 300-second settings served different purposes. Neither provided a recovery-time guarantee. Also, the health file was static. A 200 established that this simple web server could respond. A production application with downstream dependencies would need a readiness check suited to its failure modes. [ALB target health](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html) · [Health-check grace period](https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html) · [Target tracking and instance warmup](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html)
 
-## Where the build failed
+## Validation and troubleshooting
+
+### Where the build failed
 
 | Signal | What the lab record supports | Decision |
 | --- | --- | --- |
@@ -45,7 +60,7 @@ The two 300-second settings served different purposes. Neither provided a recove
 
 During troubleshooting, I canceled an instance refresh and reset the lab group to zero before bringing it back to two with the updated template. That reset intentionally removed serving capacity. It was a separate event from the single-instance recovery test below. A rolling refresh for a live workload would need enough healthy capacity and quota for replacements. [AWS instance refresh](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-instance-refresh.html)
 
-## What the tests established
+### What the tests established
 
 | Test | What I observed | What I could conclude |
 | --- | --- | --- |
@@ -55,7 +70,7 @@ During troubleshooting, I canceled an instance refresh and reset the lab group t
 
 These observations come from sections 8–10 of the *Lab 4 Runbook*. Its CloudWatch instructions use the group-average CPU statistic over a one-hour viewing window. The written record gives the observed peak. Time-aligned CPU samples, request latencies, and a continuous client trace during replacement would be needed for a closer analysis.
 
-## What I would change for a live service
+## Trade-offs, cost, and production recommendations
 
 - **Protect the public connection.** Use an HTTPS listener with a certificate and replace the internal hostname in the public page with a non-identifying diagnostic label. The hostname served a purpose in the lab because it made backend selection visible. [ALB listeners](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-listeners.html)
 - **Choose a scaling signal against a service requirement.** I would first define an acceptable response time and measure it as request volume increases. If requests have a reasonably consistent cost and CPU stays low, I would evaluate `ALBRequestCountPerTarget`. Adding an instance can reduce the requests handled by each target even while total incoming traffic stays constant. [AWS target tracking metrics](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html)
@@ -91,3 +106,7 @@ For a walkthrough, start with the diagram, follow the instance termination from 
 ## What I would do differently
 
 On a repeat run, I would start a timestamped client probe before terminating the instance and keep it running until the replacement passed health checks. I would save the matching ALB access logs and Auto Scaling events. Reaching two healthy targets told me the fleet recovered. Those three records together would let me explain what a user experienced while it recovered. [ALB access log fields](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html)
+
+## Artifact provenance
+
+The runbook supplies the reported launch failures, load-test counts, and replacement outcome. The interruption duration and failed bootstrap command remain unresolved. The SVG and Mermaid views reconstruct the documented design. Service artwork is embedded unchanged. [AWS Architecture Icons, CC BY-ND 2.0](https://github.com/awslabs/aws-icons-for-plantuml/blob/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/LICENSE)
