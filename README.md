@@ -10,7 +10,8 @@ This portfolio follows eight hands-on AWS labs from design requirement through v
 | 2 | [Least-privilege S3 access from EC2](labs/02-iam-least-privilege/README.md) | First-run routing incident documented. IAM and S3 test outcomes await confirmation. |
 | 3 | [Security groups and network ACLs on an SSH connection](labs/03-security-groups-vs-network-acls/README.md) | Six SSH tests trace two timeouts to a blocked reply and a higher-priority inbound deny. |
 | 4 | [A multi-AZ web tier behind an Application Load Balancer](labs/04-multi-az-web-tier/README.md) | Instance replacement restored two healthy targets. A brief 503 occurred during recovery. CPU-driven scale-out was not observed. |
-| 5–8 | Titles pending source material | Reserved for individual lab reviews |
+| 5 | [Protecting and replicating private documents in Amazon S3](labs/05-encrypted-s3-replication/README.md) | Reconstructed session notes record a completed encrypted replica and inspection of its destination key. |
+| 6–8 | Titles pending source material | Reserved for individual lab reviews |
 
 ## How to read a case study
 

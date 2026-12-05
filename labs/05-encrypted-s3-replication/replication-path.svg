@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="514" viewBox="0 0 500 514" role="img" aria-labelledby="title desc">
+  <title id="title">How an encrypted S3 document reached Oregon</title>
+  <desc id="desc">From top to bottom, a new version encrypted with the Northern Virginia key enters a private S3 bucket. S3 assumes the replication role to copy it asynchronously. The replica lands in a private Oregon bucket under the Oregon key.</desc>
+  <rect width="500" height="514" rx="16" fill="#f4f7fa"/>
+  <g stroke-width="2">
+    <rect x="16" y="14" width="468" height="132" rx="12" fill="#ffffff" stroke="#859bb1"/>
+    <rect x="16" y="191" width="468" height="132" rx="12" fill="#e8f1fc" stroke="#507397"/>
+    <rect x="16" y="368" width="468" height="132" rx="12" fill="#e8f5ef" stroke="#51836e"/>
+  </g>
+  <g fill="none" stroke="#304b61" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 152v29m-8-9 8 9 8-9"/>
+    <path d="M250 329v29m-8-9 8 9 8-9"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#172d42">
+    <g font-size="21" font-weight="bold">
+      <text x="36" y="48">SOURCE · NORTHERN VIRGINIA</text>
+      <text x="36" y="225">CROSS-REGION REPLICATION</text>
+      <text x="36" y="402">DESTINATION · OREGON</text>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="36" y="86">New version in private S3 bucket</text>
+      <text x="36" y="263">S3 assumes its replication role</text>
+      <text x="36" y="440">Replica in private S3 bucket</text>
+    </g>
+    <g font-size="22">
+      <text x="36" y="121">Encrypted with the source KMS key</text>
+      <text x="36" y="298">Copies eligible versions asynchronously</text>
+      <text x="36" y="475">Encrypted with the destination KMS key</text>
+    </g>
+  </g>
+</svg>
