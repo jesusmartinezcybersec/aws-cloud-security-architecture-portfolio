@@ -1,0 +1,14 @@
+title = "Portfolio publication checks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "aws-account-number"
+description = "Unredacted twelve-digit AWS account identifier"
+regex = '''\b[0-9]{12}\b'''
+
+[[rules]]
+id = "aws-resource-endpoint"
+description = "Resource-specific API Gateway or RDS hostname"
+regex = '''(?i)\b[a-z0-9-]+\.(?:execute-api\.[a-z0-9-]+|[a-z0-9-]+\.[a-z0-9-]+\.rds)\.amazonaws\.com(?:\.cn)?\b'''
