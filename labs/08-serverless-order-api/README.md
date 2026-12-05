@@ -2,9 +2,11 @@
 
 [Portfolio index](../../README.md)
 
+## Business requirements
+
 Who needs permission to read an order: the caller, the application, or both? I tested that question at two points in a serverless API. API Gateway rejected an unsigned lookup with **403**. A signed lookup reached Lambda, but a temporary deny on its execution role caused the handler to return **500**. Removing that deny restored the lookup to **200**. The caller’s permissions stayed the same throughout the database test.
 
-## From the caller to the table
+## Architecture and implementation
 
 [![CloudShell signs the request. API Gateway checks the caller, Lambda validates the request and uses its execution role, and DynamoDB enforces item conditions on writes.](request-path.svg)](request-path.svg)
 
@@ -26,13 +28,19 @@ flowchart TD
 
 The workload was a synchronous API for synthetic orders in Northern Virginia. All four routes used IAM authorization and targeted one Python Lambda through a version 2.0 proxy integration. The table used on-demand capacity and one string partition key. The common operation was looking up an order by ID, so a keyed read served the request without a scan or secondary index.
 
+## Security controls
+
 | Decision | Who or what enforces it? |
 | --- | --- |
 | May this client invoke the route? | API Gateway checks the SigV4-signed request and the caller's `execute-api:Invoke` permission. The lab used temporary credentials, including a session token. [IAM authorization for HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control-iam.html) |
 | May the gateway invoke the handler? | Lambda's resource-based policy authorizes invocation by API Gateway. In a production review I would inspect the policy's source ARN to verify which API and routes it permits. [Lambda and API Gateway permissions](https://docs.aws.amazon.com/lambda/latest/dg/services-apigateway.html) |
 | May the handler change this table? | Lambda assumes its execution role. The recorded policy scoped `GetItem`, `PutItem`, `UpdateItem`, and `DeleteItem` to the orders table. The client did not need direct table access to call the API. |
 
-## Trace a failed read to the permission that caused it
+The table policy example reconstructs the four documented operations and uses a placeholder for the table ARN. [Inspect the execution-role grant](artifacts/table-access.example.json)
+
+## Validation and troubleshooting
+
+### Trace a failed read to the permission that caused it
 
 The client response tells an operator what failed for the user. The Lambda application log tells them how far the request got. In the fault drill, the handler recorded the GET route *before* logging DynamoDB’s `AccessDeniedException`. That sequence is the reason I investigated the execution role. I removed the temporary deny on `dynamodb:GetItem` from that role and repeated the signed read.
 
@@ -50,7 +58,7 @@ The handler caught the database exception and returned an HTTP response. Lambda 
 
 [![CloudWatch API Gateway 5xx metric reaching one. The visible alarm details show a one-minute threshold and the state Insufficient data.](api-error-alarm.png)](api-error-alarm.png)
 
-## Follow one order through the write rules
+### Follow one order through the write rules
 
 Order 003 provides a second trace. The handler mapped the route parameter `orderId` to the case-sensitive DynamoDB key `orderID`. It used a conditional put to prevent a duplicate create and conditional updates and deletes to require an existing item. DynamoDB evaluates a condition during the write, closing the gap that a separate read-before-write check would leave. [DynamoDB conditional writes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
 
@@ -63,7 +71,7 @@ Order 003 provides a second trace. The handler mapped the route parameter `order
 
 The same DynamoDB exception appears on the duplicate POST and the missing-item PUT. On create, the client wants a key to be unused. On update, it wants the key to exist. That difference in intent explains why the API returned 409 for one and 404 for the other. The original handler source was unavailable; the behavior above is grounded in the report and exported events.
 
-## Production decisions and reflection
+## Trade-offs, cost, and production recommendations
 
 - **Freshness and cost.** A strongly consistent read let the client see a completed write on its next lookup. I would ask which callers actually need that guarantee. Eventually consistent point reads cost less when a short delay is acceptable. On-demand capacity fit the unknown request volume. No load or cost benchmark was recorded. [DynamoDB read consistency](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
 - **Integrity under concurrent edits.** Checking that an order exists prevents an update from silently creating it. Two users can still edit the same existing order. If lost updates matter, I would introduce a version attribute, condition each update on the version the client read, and test two concurrent edits.
@@ -80,3 +88,7 @@ The same DynamoDB exception appears on the duplicate POST and the missing-item P
 - What client-visible failure should page an operator, and which log would help diagnose it?
 
 </details>
+
+## Artifact provenance
+
+The JSON is a sanitized derivative of one export supplied in two identical files. It preserves 38 events and their request groupings. The alarm image is a crop of a supplied capture. HTTP outcomes come from the report. The SVG and Mermaid views reconstruct the documented design. Service artwork is embedded unchanged. [AWS Architecture Icons, CC BY-ND 2.0](https://github.com/awslabs/aws-icons-for-plantuml/blob/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/LICENSE)
