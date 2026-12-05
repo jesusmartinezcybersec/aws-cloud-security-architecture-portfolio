@@ -12,6 +12,8 @@ This portfolio follows eight hands-on AWS labs from design requirement through v
 
 ## How to read a case study
 
+I completed resource teardown for all eight labs. Each case study describes the cleanup steps documented for that build.
+
 The implementation narrative follows the lab owner's records. Validation sections distinguish reported results from retained supporting artifacts. Design alternatives and production improvements describe prospective changes. AWS references explain service behavior.
 
 The [case study template](templates/lab-case-study.md) sets the documentation standard for subsequent labs. Each reviewed lab gets a numbered directory under `labs/`, a GitHub-rendered Mermaid diagram, and an entry in the index. Include only redacted evidence approved for publication.

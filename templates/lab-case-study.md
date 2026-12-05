@@ -30,4 +30,4 @@ Map relevant SAA-C03 domains to decisions in the build. Give an exam scenario an
 
 ## Cleanup and outstanding evidence
 
-List dependent resources in teardown order. Record what was actually removed, any unresolved verification, and official AWS references for the technical claims.
+The portfolio owner confirmed successful teardown for all eight labs. Describe the resource dependencies and cleanup steps supported by the individual lab record. Cite official AWS references for service behavior.

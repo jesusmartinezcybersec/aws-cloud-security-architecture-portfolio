@@ -2,7 +2,7 @@
 
 [Portfolio index](../../README.md)
 
-A workload needs to discover and download files from one private S3 bucket. Deleting those files belongs to a different operator. This lab explores how to express that boundary in IAM and how to test it from the workload's own identity.
+A workload on EC2 needs to discover and download files from one private S3 bucket. Its job ends when it reads the data. The design gives the workload its own role with temporary credentials and limits discovery and read access to the designated bucket. Deleting objects during cleanup belongs to an operator with separate authority.
 
 The guide records one first-run incident. SSH timed out, and the subnet's default route pointed to an unavailable internet gateway target. Its state was **Blackhole**. Correcting the target restored reachability on TCP port 22. The guide gives expected outputs for the subsequent identity and S3 checks. It does not include their observed results.
 
@@ -19,13 +19,15 @@ flowchart LR
 
 The trust policy allows the EC2 service to assume the role. The instance profile makes that role available to the workload. The AWS CLI can then use temporary credentials to sign S3 requests. The permissions policy specifies which actions the role can take and on which resources. The guide calls for S3 Block Public Access and bucket-owner-enforced object ownership. Access is granted to the workload through IAM. [AWS guidance on EC2 roles and instance profiles](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
 
-| Workload operation | Role permission in the guide | Resource scope |
-| --- | --- | --- |
-| Discover available object keys | `s3:ListBucket` | The bucket ARN itself |
-| Download a file | `s3:GetObject` | Object ARNs under that bucket, expressed as the bucket ARN followed by `/*` |
-| Delete a file | The role policy omits `s3:DeleteObject` | With no other applicable grant, the request receives an implicit deny |
+### How the workload requirement shapes the policy
 
-Reading every object in the bucket fits a workload responsible for the whole collection. If a future workload only needs one known key, I would reassess whether it needs listing at all and narrow its read permission to that object. The distinction matters because list and read apply to different resource types. [S3 operations and policy actions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html) · [IAM policy evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
+| Requirement | Permission decision | How to verify the decision as the workload |
+| --- | --- | --- |
+| Discover available files | Grant `s3:ListBucket` on the bucket ARN. | List the bucket and check that the sample key appears. |
+| Read whichever file is selected | Grant `s3:GetObject` on object ARNs in that bucket. The trailing `/*` covers every key there. | Download the listed key and check its contents. |
+| Preserve source files after processing | Omit `s3:DeleteObject` from the workload policy. With no other applicable grant, deletion is implicitly denied. | Use the same role to attempt deletion of the disposable sample. Expect a denial. |
+
+**When I would narrow the policy.** If the application received one fixed object key as input, it could fetch that object directly. I would remove bucket listing and scope the read grant to the exact object ARN. This would prevent the workload from discovering unrelated key names or reading a second object through this policy. A change to the input key would also require a policy update. The guide's broader read scope makes sense when discovery is part of the job and every object in the bucket is intended for that workload. [S3 operations and policy actions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html) · [IAM policy evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
 
 <details>
 <summary>See the guide's two permissions with a synthetic bucket name</summary>
@@ -76,7 +78,7 @@ A useful denial test starts with the caller identity, a known object, and a succ
 
 Using an instance role avoids distributing long-lived access keys to the workload. The guide uses a public subnet and source-restricted SSH for administration. In reviewing this design, I would treat that administrative path and the workload's S3 access as separate decisions. Changing an S3 permission would not repair the broken SSH route.
 
-The teardown checklist calls for terminating EC2, checking root-volume deletion, emptying the bucket with an authorized identity, and removing the bucket and dedicated IAM and network resources. A separate cleanup identity preserves the workload's read-only scope. Teardown completion and billing reconciliation are unverified.
+I completed the lab teardown. The guide's cleanup sequence covers EC2 and its root volume, the bucket and its contents, and dedicated IAM and network resources. Assigning cleanup to an authorized operator preserves the workload's read-only scope throughout its lifetime.
 
 ## Questions for review
 
@@ -88,9 +90,8 @@ The *Lab 2 Replication Guide* describes the first-run route incident on page 4, 
 | Did listing the designated bucket and downloading the exact sample key both succeed? | The observed result of each operation. A successful listing alone establishes no permission to read an object. |
 | What happened when that same role attempted to delete the disposable sample? | The actual response and whether the object remained. A test expectation is recorded above. |
 | Which resource did the original blackhole route target, and what changed? | The guide confirms the unavailable target and recovery. A sanitized before-and-after route record would establish the precise configuration change. |
-| Which teardown steps completed? | A cleanup record covering EC2, its root volume, the bucket and the role. A billing check is a separate observation. |
 
-For a design discussion, consider whether listing is necessary when the application already knows the key. Then consider whether enabling S3 Block Public Access grants that application read access. The former is a workload requirement. The latter is a public-access safeguard, while the workload still needs an applicable permission grant. [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)
+**Design discussion.** Would the permission set change if the workload received one known key? Would S3 Block Public Access alone authorize the read? The first question changes the workload requirement. The second tests the distinction between guarding against public access and granting a particular role permission to read. [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)
 
 ## What I would do differently
 
