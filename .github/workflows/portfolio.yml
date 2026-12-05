@@ -1,0 +1,62 @@
+name: Portfolio checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 8 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out the revision and its history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan reachable commits for credentials and AWS identifiers
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo gitleaks.tgz --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz' | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --log-opts="--all" --redact --no-banner .
+
+      - name: Lint Markdown
+        run: npx --yes --package=markdownlint-cli2@0.18.1 markdownlint-cli2 "**/*.md" "#node_modules" "#.git"
+
+      - name: Validate JSON artifacts
+        run: python3 scripts/validate_json.py
+
+      - name: Analyze Python
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ruff-env"
+          "$RUNNER_TEMP/ruff-env/bin/pip" install --disable-pip-version-check ruff==0.11.13
+          "$RUNNER_TEMP/ruff-env/bin/ruff" check --select E4,E7,E9,F,B .
+
+      - name: Install the pinned link checker
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo lychee.tgz --retry 3 https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-musl.tar.gz
+          echo '73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5  lychee.tgz' | sha256sum -c -
+          mkdir link-checker
+          tar -xzf lychee.tgz -C link-checker
+          install -m 755 "$(find link-checker -type f -name lychee -print -quit)" "$RUNNER_TEMP/lychee"
+
+      - name: Check local links and heading anchors
+        run: '"$RUNNER_TEMP/lychee" --offline --include-fragments --no-progress "**/*.md"'
+
+      - name: Check external references weekly or on demand
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: '"$RUNNER_TEMP/lychee" --exclude-all-private --max-retries 2 --timeout 25 --no-progress "**/*.md"'
