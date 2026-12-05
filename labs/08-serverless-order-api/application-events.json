@@ -1,0 +1,230 @@
+[
+  {
+    "timestamp_utc": "2026-11-29 21:57:26.250",
+    "request": "request-01",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-29 21:57:26.805",
+    "request": "request-01",
+    "level": "INFO",
+    "message": "Order created: LAB8-ORDER-002"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:04:23.674",
+    "request": "request-02",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:04:24.205",
+    "request": "request-02",
+    "level": "ERROR",
+    "message": "DynamoDB error: ConditionalCheckFailedException"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:04:41.571",
+    "request": "request-03",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:04:41.603",
+    "request": "request-03",
+    "level": "ERROR",
+    "message": "DynamoDB error: ConditionalCheckFailedException"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:04:58.080",
+    "request": "request-04",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:04:58.106",
+    "request": "request-04",
+    "level": "ERROR",
+    "message": "DynamoDB error: ConditionalCheckFailedException"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:08:13.383",
+    "request": "request-05",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:08:13.603",
+    "request": "request-05",
+    "level": "INFO",
+    "message": "Order retrieved: LAB8-ORDER-002"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:09:47.383",
+    "request": "request-06",
+    "level": "INFO",
+    "message": "Processing route: PUT /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:09:47.424",
+    "request": "request-06",
+    "level": "INFO",
+    "message": "Order updated: LAB8-ORDER-002"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:11:26.863",
+    "request": "request-07",
+    "level": "INFO",
+    "message": "Processing route: DELETE /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:11:27.083",
+    "request": "request-07",
+    "level": "INFO",
+    "message": "Order deleted: LAB8-ORDER-002"
+  },
+  {
+    "timestamp_utc": "2026-11-29 22:12:16.064",
+    "request": "request-08",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-29 23:57:51.805",
+    "request": "request-09",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-29 23:57:52.295",
+    "request": "request-09",
+    "level": "INFO",
+    "message": "Order created: LAB8-ORDER-003"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:10:46.844",
+    "request": "request-10",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:10:47.387",
+    "request": "request-10",
+    "level": "INFO",
+    "message": "Order retrieved: LAB8-ORDER-003"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:29:51.618",
+    "request": "request-11",
+    "level": "INFO",
+    "message": "Processing route: PUT /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:29:52.243",
+    "request": "request-11",
+    "level": "INFO",
+    "message": "Order updated: LAB8-ORDER-003"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:31:15.142",
+    "request": "request-12",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:31:15.204",
+    "request": "request-12",
+    "level": "ERROR",
+    "message": "DynamoDB error: ConditionalCheckFailedException"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:33:18.462",
+    "request": "request-13",
+    "level": "INFO",
+    "message": "Processing route: DELETE /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:33:18.662",
+    "request": "request-13",
+    "level": "INFO",
+    "message": "Order deleted: LAB8-ORDER-003"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:33:44.946",
+    "request": "request-14",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:56:27.941",
+    "request": "request-15",
+    "level": "INFO",
+    "message": "Processing route: POST /orders"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:56:27.941",
+    "request": "request-15",
+    "level": "WARNING",
+    "message": "Invalid request: Amount must be a positive number"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:57:39.514",
+    "request": "request-16",
+    "level": "INFO",
+    "message": "Processing route: PUT /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 00:57:40.066",
+    "request": "request-16",
+    "level": "ERROR",
+    "message": "DynamoDB error: ConditionalCheckFailedException"
+  },
+  {
+    "timestamp_utc": "2026-11-30 01:09:24.908",
+    "request": "request-17",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 01:09:25.495",
+    "request": "request-17",
+    "level": "ERROR",
+    "message": "DynamoDB error: AccessDeniedException"
+  },
+  {
+    "timestamp_utc": "2026-11-30 01:13:15.572",
+    "request": "request-18",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 01:13:16.095",
+    "request": "request-18",
+    "level": "INFO",
+    "message": "Order retrieved: LAB8-ORDER-001"
+  },
+  {
+    "timestamp_utc": "2026-11-30 02:10:40.809",
+    "request": "request-19",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 02:10:41.332",
+    "request": "request-19",
+    "level": "ERROR",
+    "message": "DynamoDB error: AccessDeniedException"
+  },
+  {
+    "timestamp_utc": "2026-11-30 02:16:12.662",
+    "request": "request-20",
+    "level": "INFO",
+    "message": "Processing route: GET /orders/{orderId}"
+  },
+  {
+    "timestamp_utc": "2026-11-30 02:16:13.272",
+    "request": "request-20",
+    "level": "INFO",
+    "message": "Order retrieved: LAB8-ORDER-001"
+  }
+]

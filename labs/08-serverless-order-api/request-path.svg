@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="488" viewBox="0 0 500 488" role="img" aria-labelledby="t d">
+  <title id="t">A signed request passes three authorization checks</title>
+  <desc id="d">A client signs its request. API Gateway checks the caller's route permission, invokes the Lambda function through the integration, and receives an HTTP response. The function accesses DynamoDB with its own role. Application logs and gateway metrics reveal different failures.</desc>
+  <rect width="500" height="488" rx="14" fill="#f4f7fa"/>
+  <g stroke-width="2">
+    <rect x="18" y="16" width="464" height="90" rx="12" fill="white" stroke="#849bad"/>
+    <rect x="18" y="136" width="464" height="90" rx="12" fill="#e8f1fc" stroke="#507397"/>
+    <rect x="18" y="256" width="464" height="90" rx="12" fill="white" stroke="#849bad"/>
+    <rect x="18" y="376" width="464" height="94" rx="12" fill="#e8f5ef" stroke="#51836e"/>
+  </g>
+  <g fill="none" stroke="#304b61" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 108v22m-6-7 6 7 6-7 M250 228v22m-6-7 6 7 6-7 M250 348v22m-6-7 6 7 6-7"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#172d42">
+    <g font-size="25" font-weight="bold">
+      <text x="36" y="52">Client in CloudShell</text><text x="36" y="172">API Gateway HTTP API</text><text x="36" y="292">Lambda order handler</text><text x="36" y="414">DynamoDB orders table</text>
+    </g>
+    <g font-size="21">
+      <text x="36" y="83">Signs with temporary credentials</text><text x="36" y="203">Checks the caller’s route permission</text><text x="36" y="323">Validates input and uses its own role</text><text x="36" y="446">Checks item conditions during the write</text>
+    </g>
+  </g>
+</svg>
