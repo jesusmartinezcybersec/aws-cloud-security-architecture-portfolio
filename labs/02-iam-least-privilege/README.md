@@ -2,13 +2,11 @@
 
 [Portfolio index](../../README.md)
 
-A workload on EC2 needs to discover and download files from one private S3 bucket. Its job ends when it reads the data. The design gives the workload its own role with temporary credentials and limits discovery and read access to the designated bucket. Deleting objects during cleanup belongs to an operator with separate authority.
-
-The guide records one first-run incident. SSH timed out, and the subnet's default route pointed to an unavailable internet gateway target. Its state was **Blackhole**. Correcting the target restored reachability on TCP port 22. The guide gives expected outputs for the subsequent identity and S3 checks. It does not include their observed results.
+An application running on EC2 needs to find and download files from one private S3 bucket. How much access does that job require? In this design, the application can list the bucket and read its objects. An operator handles deletion during cleanup. That division keeps the application's permissions tied to its everyday work.
 
 ## Architecture
 
-The replication guide specifies the following design. Its role and S3 tests are written as expected outcomes.
+The administrator connects to the instance over SSH. The application uses its own IAM role to call S3. Those two connections serve different purposes, and each has its own access controls.
 
 ```mermaid
 flowchart LR
@@ -17,20 +15,22 @@ flowchart LR
     Operator["Administrator"] -->|SSH from approved source IP| Instance
 ```
 
-The trust policy allows the EC2 service to assume the role. The instance profile makes that role available to the workload. The AWS CLI can then use temporary credentials to sign S3 requests. The permissions policy specifies which actions the role can take and on which resources. The guide calls for S3 Block Public Access and bucket-owner-enforced object ownership. Access is granted to the workload through IAM. [AWS guidance on EC2 roles and instance profiles](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
+The role's **trust policy** lets EC2 assume the role. An **instance profile** attaches the role to the instance, where the AWS CLI can use temporary credentials to sign requests. This avoids storing long-lived AWS access keys on the server. The role's **permissions policy** defines which S3 operations those requests can perform. [EC2 roles and instance profiles](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
+
+The guide keeps S3 Block Public Access enabled and sets Object Ownership to *Bucket owner enforced*. Does that give the application read access? Block Public Access guards against public sharing. The application still needs permission through IAM. [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)
 
 ### How the workload requirement shapes the policy
 
-| Requirement | Permission decision | How to verify the decision as the workload |
-| --- | --- | --- |
-| Discover available files | Grant `s3:ListBucket` on the bucket ARN. | List the bucket and check that the sample key appears. |
-| Read whichever file is selected | Grant `s3:GetObject` on object ARNs in that bucket. The trailing `/*` covers every key there. | Download the listed key and check its contents. |
-| Preserve source files after processing | Omit `s3:DeleteObject` from the workload policy. With no other applicable grant, deletion is implicitly denied. | Use the same role to attempt deletion of the disposable sample. Expect a denial. |
+| What the application needs | Permission in the lab design |
+| --- | --- |
+| Find the available files | Grant `s3:ListBucket` on the bucket's Amazon Resource Name (ARN). Listing returns object keys, the names S3 uses to identify files in a bucket. |
+| Read a file it found | Grant `s3:GetObject` on the objects in that bucket. The trailing `/*` in the resource ARN covers every key there. |
+| Leave the source files intact | Omit `s3:DeleteObject`. If no other applicable policy grants deletion, S3 implicitly denies the request. |
 
-**When I would narrow the policy.** If the application received one fixed object key as input, it could fetch that object directly. I would remove bucket listing and scope the read grant to the exact object ARN. This would prevent the workload from discovering unrelated key names or reading a second object through this policy. A change to the input key would also require a policy update. The guide's broader read scope makes sense when discovery is part of the job and every object in the bucket is intended for that workload. [S3 operations and policy actions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html) · [IAM policy evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
+What if the application already knew the one key it needed? I would drop the list permission and grant read access to that one object's ARN. The application could fetch its input directly. It would also need a policy change if the file name changed. The broader scope in this lab makes sense when the application must discover its inputs and may read any object in the bucket. [S3 operations and policy actions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html)
 
 <details>
-<summary>See the guide's two permissions with a synthetic bucket name</summary>
+<summary>View the permissions policy with an example bucket name</summary>
 
 ```json
 {
@@ -50,49 +50,42 @@ The trust policy allows the EC2 service to assume the role. The instance profile
 }
 ```
 
-These are the permissions assigned to the role in the guide's design. Its separate trust policy names EC2 as the service allowed to assume the role. The wildcard covers object keys in this one bucket. The policy grants no write or delete action. In a real account, effective access also depends on other applicable policies. An applicable explicit deny overrides an allow. [IAM policy evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
+The first statement names the bucket. The second names its objects. These are the only actions this policy grants. AWS also evaluates other applicable policies when it handles a request, and an applicable explicit deny overrides an allow. [IAM policy evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)
 
 </details>
 
 ## Diagnosis and validation
 
-The first-run network incident and the authorization checks answer different questions. A TCP connection to the SSH port establishes reachability. A signed S3 request tests permissions for a specific principal, action, and resource.
+**What happened on the first run.** SSH timed out. The guide places the instance in a public subnet and restricts SSH to the administrator's IP, but the subnet's default route pointed to an unavailable internet gateway target. The route showed **Blackhole**. After the target was corrected, TCP port 22 became reachable. This is why I would check the route before troubleshooting an SSH key or changing the role's S3 permissions. [EC2 route states](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_Route.html)
 
-| Check | What to look for | Evidence in the guide |
+**How to test S3 access.** Once connected to EC2, run the checks from the same CLI session. The guide gives the following *expected* outcomes. The actual identity and S3 responses from the run are still open for review.
+
+| Check | Expected result | What you learn |
 | --- | --- | --- |
-| Inspect the default route after SSH times out | An available gateway target and a reachable SSH port | First-run account reports a blackhole route and restored port reachability after correction |
-| Run `aws sts get-caller-identity` on EC2 | An assumed-role identity for the intended workload role | Expected identity pattern |
-| List the designated bucket | The sample object key appears | Expected listing |
-| Download the sample object | The file contents can be read locally | Expected successful download |
-| Attempt deletion of the disposable sample under the same role | S3 returns `AccessDenied` | Expected denial |
+| Run `aws sts get-caller-identity`. | The ARN identifies a session for the intended workload role. | Which identity the CLI is using. An attached role alone cannot tell you which credentials signed a request. |
+| List the designated bucket. | The sample key appears. | The caller can discover files in this bucket. |
+| Download that exact key. | The file opens locally with the expected contents. | The caller can also read the object itself. |
+| Attempt to delete the disposable sample using the same role. | S3 returns `AccessDenied`. | Whether the role can delete a file it was able to read. |
 
-A useful denial test starts with the caller identity, a known object, and a successful read. That gives the denied operation context. An access-denied response alone cannot identify which policy determined the outcome. The guide supplies the test procedure. The identity and three S3 outcomes still need confirmation from the run.
+The order matters. Checking the identity first helps catch a test run under the wrong credentials. Reading the sample before testing deletion establishes that the key exists and the caller can read it. A denial by itself tells you the request failed, but several policies could have caused it. [STS caller identity](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html)
 
-### How to interpret an unexpected result
+If listing succeeds and a download fails, check the exact key, including capitalization, and the object ARN in the read grant. A metadata request (`HeadObject`) for a missing key in a general-purpose bucket can return 404 when the caller can list the bucket and 403 when it cannot. Keep the operation and caller identity alongside the error when diagnosing it. [S3 HeadObject error behavior](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
 
-- **SSH times out before authentication.** The first-run route existed but its target was unavailable. Inspect the effective route and its state before investigating the SSH key. A reachable port establishes that the transport path worked for that test. [EC2 route states](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_Route.html)
-- **The CLI reports a different identity.** Check the caller from the same instance and session used for the S3 tests. The ARN returned by STS identifies the principal signing requests. Merely attaching a role to an instance does not establish which credentials a particular CLI invocation used. [STS caller identity](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html)
-- **Listing works but reading fails.** Check the object permission, the object ARN, and the exact capitalization of the key. For a missing key in a general-purpose bucket, an S3 metadata request can return 404 when the caller can list the bucket and 403 when it cannot. Record the operation and caller alongside the error. [S3 HeadObject error behavior](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
+## Teardown
 
-## Trade-offs and teardown
-
-Using an instance role avoids distributing long-lived access keys to the workload. The guide uses a public subnet and source-restricted SSH for administration. In reviewing this design, I would treat that administrative path and the workload's S3 access as separate decisions. Changing an S3 permission would not repair the broken SSH route.
-
-I completed the lab teardown. The guide's cleanup sequence covers EC2 and its root volume, the bucket and its contents, and dedicated IAM and network resources. Assigning cleanup to an authorized operator preserves the workload's read-only scope throughout its lifetime.
+I completed the lab teardown. The guide's checklist covers the instance and its root volume, the bucket and its contents, and the dedicated IAM and network resources. Keeping cleanup with an authorized operator means the application can retain its read-only role through the end of the lab.
 
 ## Questions for review
 
-The *Lab 2 Replication Guide* describes the first-run route incident on page 4, the identity and S3 tests on pages 5–6, and the teardown checklist on page 7. These questions preserve what a reviewer would need to distinguish a written design from a verified run.
+The *Lab 2 Replication Guide* records the routing incident on page 4, describes the identity and S3 checks on pages 5–6, and lists the cleanup steps on page 7.
 
-| Question | What would settle it |
+| Open question | Evidence that would answer it |
 | --- | --- |
-| Which role signed the S3 requests? | A redacted caller-identity result from the test session. Keep the assumed-role pattern and omit account and instance identifiers. |
-| Did listing the designated bucket and downloading the exact sample key both succeed? | The observed result of each operation. A successful listing alone establishes no permission to read an object. |
-| What happened when that same role attempted to delete the disposable sample? | The actual response and whether the object remained. A test expectation is recorded above. |
-| Which resource did the original blackhole route target, and what changed? | The guide confirms the unavailable target and recovery. A sanitized before-and-after route record would establish the precise configuration change. |
-
-**Design discussion.** Would the permission set change if the workload received one known key? Would S3 Block Public Access alone authorize the read? The first question changes the workload requirement. The second tests the distinction between guarding against public access and granting a particular role permission to read. [S3 Block Public Access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)
+| Which role signed the S3 requests? | The caller identity from the test session, with account and instance identifiers redacted. |
+| Did the listing and the download both succeed? | The result of each operation, using the same sample key. |
+| What happened when the workload role attempted deletion? | The S3 response and whether the sample remained in the bucket. |
+| What changed in the route table? | A redacted before-and-after record of the default route and its target. The guide records restored connectivity. |
 
 ## What I would do differently
 
-On a repeat run, I would capture the effective route and target state before changing them. Once connected, I would save a redacted record of the caller identity, listing, download, and attempted deletion from the same session. Together those observations would let a reviewer trace the result from the network path to the principal and then to the exact permission boundary.
+I would save the subnet's effective route table while the fault was still visible, then capture it again after the fix. For the S3 checks, I would keep the redacted caller identity, listing, download, and deletion response together. That would let another engineer answer two questions from the evidence. How did the administrator regain access to the instance? Which S3 operations did the workload role permit?
